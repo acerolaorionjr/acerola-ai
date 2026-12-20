@@ -9,12 +9,12 @@
 ## Current stack
 
 - Client: responsive HTML/CSS/JavaScript web app
-- Acerola Engine: v0.8.0
-- Agent Core: v1.4.0
+- Acerola Engine: v0.7.0
+- Agent Core: v1.5.10
 - AI gateway: authenticated Supabase Edge Function with bounded per-model timeouts, OpenAI-first routing, Gemini failover, and server-enforced monthly usage entitlements
 - Background replies: encrypted job access tokens, immediate asynchronous worker dispatch, a one-minute recovery poll, and bounded retry handling
 - Authentication: Supabase Auth
-- Persistent memory: authenticated Supabase-backed memory with local fallback
+- Persistent memory: explicit opt-in capture, per-fact review/edit/forget controls, credential-value rejection, authenticated Supabase-backed storage, and local fallback
 - Multimodal input: up to 5 attachments per request
 - Media generation: image generation and spoken-audio generation through deployed Edge Functions; video generation is not currently implemented and is not advertised as an available feature
 
