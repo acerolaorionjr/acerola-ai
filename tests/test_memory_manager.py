@@ -35,6 +35,19 @@ for (let i = 0; i < 5; i++) legacy.add('item-' + i);
 assert.deepStrictEqual(Array.from(legacy.all()), ['item-2', 'item-3', 'item-4']);
 legacy.add('item-3');
 assert.deepStrictEqual(Array.from(legacy.all()), ['item-2', 'item-4', 'item-3']);
+assert.deepStrictEqual(Array.from(legacy.recent(0)), [], 'zero memory limit returns no items');
+assert.deepStrictEqual(Array.from(legacy.recent(-1)), [], 'negative memory limit must not return all items');
+assert.deepStrictEqual(Array.from(legacy.recent(2)), ['item-3', 'item-4'], 'positive memory limits remain newest-first');
+
+const ConversationManager = sandbox.AcerolaAI?.ConversationManager;
+assert.strictEqual(typeof ConversationManager, 'function', 'ConversationManager must be exported');
+const history = new ConversationManager('history', 3);
+history.add('user', 'one');
+history.add('assistant', 'two');
+history.add('user', 'three');
+assert.deepStrictEqual(Array.from(history.recent(0)), [], 'zero conversation limit returns no items');
+assert.deepStrictEqual(Array.from(history.recent(-1)), [], 'negative conversation limit must not return all items');
+assert.deepStrictEqual(Array.from(history.recent(2), item => item.content), ['two', 'three'], 'positive conversation limits remain newest-first');
 
 const exact = new MemoryManager('exact', 8);
 exact.add('I like anime');
