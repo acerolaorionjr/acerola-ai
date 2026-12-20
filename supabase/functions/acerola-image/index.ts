@@ -62,45 +62,65 @@ Deno.serve(async(req:Request)=>{
     input.push({type:"input_image",image_url:data,detail:"high"});
   }
 
-  try{
-    const r=await fetch("https://api.openai.com/v1/responses",{
-      method:"POST",
-      headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},
-      body:JSON.stringify({
-        // Responses needs a tool-capable mainline model. GPT Image is selected
-        // separately on the image_generation tool; it cannot be the orchestrator.
-        model:"gpt-6-luna",
-        input,
-        tool_choice:{type:"image_generation"},
-        tools:[{
-          type:"image_generation",
-          model:"gpt-image-2",
-          action:refs.length?"auto":"generate",
-          background,
-          size,
-          quality,
-          output_format:format
-        }]
-      })
-    });
-    const raw=await r.text();
-    let data:any={};try{data=JSON.parse(raw);}catch{}
-    if(!r.ok){
-      const message=String(data?.error?.message||"Image generation failed").slice(0,500);
-      return json({error:message,code:r.status===429?"IMAGE_QUOTA_OR_RATE_LIMIT":"IMAGE_GENERATION_FAILED"},r.status===429?429:502,origin);
+  const imageModels=refs.length
+    ? ["gpt-image-2.5-sunburst","gpt-image-2"]
+    : ["gpt-image-2.5-flare","gpt-image-2"];
+  let lastMessage="Image generation failed";
+  let lastCode="IMAGE_GENERATION_FAILED";
+  let lastStatus=502;
+
+  for(const imageModel of imageModels){
+    try{
+      const r=await fetch("https://api.openai.com/v1/responses",{
+        method:"POST",
+        headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},
+        body:JSON.stringify({
+          // Use a current mainline model to orchestrate the image-generation tool.
+          model:"gpt-6-luna",
+          input,
+          tool_choice:{type:"image_generation"},
+          tools:[{
+            type:"image_generation",
+            model:imageModel,
+            action:refs.length?"auto":"generate",
+            background,
+            size,
+            quality,
+            output_format:format
+          }]
+        })
+      });
+      const raw=await r.text();
+      let data:any={};try{data=JSON.parse(raw);}catch{}
+      if(!r.ok){
+        lastMessage=String(data?.error?.message||"Image generation failed").slice(0,500);
+        lastCode=r.status===429?"IMAGE_QUOTA_OR_RATE_LIMIT":"IMAGE_GENERATION_FAILED";
+        lastStatus=r.status===429?429:502;
+        // Authentication and quota failures affect both models; do not retry them.
+        if(r.status===401||r.status===403||r.status===429)break;
+        continue;
+      }
+      const call=(data?.output||[]).find((x:any)=>x?.type==="image_generation_call");
+      const b64=call?.result||"";
+      if(!b64){
+        lastMessage="The image model returned no image.";
+        lastCode="IMAGE_EMPTY";
+        lastStatus=502;
+        continue;
+      }
+      return json({
+        ok:true,
+        image:"data:image/"+format+";base64,"+b64,
+        format,
+        size,
+        quality,
+        model:imageModel
+      },200,origin);
+    }catch(error){
+      lastMessage=error instanceof Error?error.message:"Image service unavailable";
+      lastCode="IMAGE_NETWORK_FAILED";
+      lastStatus=502;
     }
-    const call=(data?.output||[]).find((x:any)=>x?.type==="image_generation_call");
-    const b64=call?.result||"";
-    if(!b64)return json({error:"The image model returned no image.",code:"IMAGE_EMPTY"},502,origin);
-    return json({
-      ok:true,
-      image:"data:image/"+format+";base64,"+b64,
-      format,
-      size,
-      quality,
-      model:data?.model||"gpt-image-2"
-    },200,origin);
-  }catch(error){
-    return json({error:error instanceof Error?error.message:"Image service unavailable",code:"IMAGE_NETWORK_FAILED"},502,origin);
   }
+  return json({error:lastMessage,code:lastCode},lastStatus,origin);
 });
