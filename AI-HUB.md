@@ -6,7 +6,7 @@ GitHub is the shared source of truth for project code and durable decisions. Thi
 
 | Project | Repository | Purpose |
 |---|---|---|
-| Acerola AI | https://github.com/acerolaorionjr/acerola-ai | Personal intelligence system: browser client, authenticated Supabase gateway, Agent Core, multimodal input, memory and workspaces. |
+| Acerola | https://github.com/acerolaorionjr/acerola-ai | Personal intelligence system: browser client, authenticated Supabase gateway, Agent Core, multimodal input, memory and workspaces. |
 | Eclipse Nexus OS | https://github.com/acerolaorionjr/eclipse-nexus-os | Cyberpunk-inspired web platform with game and school centres, XP, achievements and premium features. |
 | Ibadan Life | https://github.com/acerolaorionjr/ibadan-life | Mobile-first 3D life simulation set in Ibadan, Nigeria. |
 
@@ -24,7 +24,7 @@ GitHub is the shared source of truth for project code and durable decisions. Thi
 
 ## Verified project notes
 
-### Acerola AI
+### Acerola
 - Responsive HTML/CSS/JavaScript client; Acerola Engine v0.8.0 and Agent Core v1.4.0.
 - Authenticated Supabase Edge Function gateway; README describes OpenAI-first routing with Gemini failover.
 - Supabase Auth and Supabase-backed memory with local fallback; up to five attachments per request.
