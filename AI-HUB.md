@@ -6,7 +6,7 @@ This file is the shared operating guide for AI assistants helping with AcerolaOr
 
 | Project | Repository | Purpose |
 |---|---|---|
-| Acerola AI | https://github.com/acerolaorionjr/acerola-ai | Personal intelligence system: browser client, authenticated Supabase gateway, Agent Core, multimodal input, memory and workspaces. |
+| Acerola | https://github.com/acerolaorionjr/acerola-ai | Personal intelligence system: browser client, authenticated Supabase gateway, Agent Core, multimodal input, memory and workspaces. |
 | Eclipse Nexus OS | https://github.com/acerolaorionjr/eclipse-nexus-os | Cyberpunk-inspired web platform with game and school centres, XP, achievements and premium features. |
 | Ibadan Life | https://github.com/acerolaorionjr/ibadan-life | Mobile-first 3D life simulation set in Ibadan, Nigeria. |
 
@@ -25,7 +25,7 @@ This file is the shared operating guide for AI assistants helping with AcerolaOr
 
 ## Project notes verified from current READMEs
 
-### Acerola AI
+### Acerola
 - Responsive HTML/CSS/JavaScript client.
 - Acerola Engine v0.8.0 and Agent Core v1.4.0.
 - Authenticated Supabase Edge Function gateway; README describes OpenAI-first routing with Gemini failover.
