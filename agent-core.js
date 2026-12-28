@@ -159,53 +159,42 @@
       return response.json();
     }
     async complete(payload, signal) {
-      const parent = signal;
-      let lastError = null;
-      // Retry transient network failures and internal timeouts, but never override
-      // the user's Stop/Cancel action or retry ordinary auth/quota errors.
-      // Bound failure waits while preserving one retry for transient network faults.
       const maxAttempts = 2;
+      let lastError = null;
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        if (parent?.aborted) throw new DOMException('Request cancelled.','AbortError');
-        const timeout = typeof AbortController === 'function' ? new AbortController() : null;
-        let timer = null;
-        let onAbort = null;
+        if (signal?.aborted) throw new DOMException('Request cancelled.','AbortError');
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 30000) : null;
+        const onAbort = () => controller?.abort();
         try {
-          if (timeout) {
-            timer = setTimeout(() => timeout.abort(), 60000);
-            if (parent) {
-              onAbort = () => timeout.abort();
-              if (parent.aborted) timeout.abort();
-              else parent.addEventListener('abort', onAbort, { once: true });
-            }
+          if (signal && controller) {
+            if (signal.aborted) controller.abort();
+            else signal.addEventListener('abort', onAbort, { once: true });
           }
-          const activeSignal = timeout?.signal || parent;
-          return normalizeGatewayResponse(await this.request(payload, activeSignal));
+          const result = normalizeGatewayResponse(await this.request(payload, controller?.signal || signal));
+          return result;
         } catch (error) {
           lastError = error;
-          if (parent?.aborted) throw new DOMException('Request cancelled.','AbortError');
-          const timedOut = Boolean(timeout?.signal?.aborted && !parent?.aborted);
+          if (signal?.aborted) throw new DOMException('Request cancelled.','AbortError');
           const message = String(error?.message || '');
-          const retryable = timedOut || /gateway network error|failed to fetch|network|timed out|timeout|gateway returned 502|gateway returned 503|gateway returned 504/i.test(message);
+          // The Edge Function already performs provider fallback. Retrying HTTP
+          // 429/5xx responses would repeat model calls and monthly usage charges.
+          // Only retry a transport failure once; never retry an upstream response.
+          const retryable = /gateway network error|failed to fetch|network error/i.test(message);
           if (!retryable || attempt >= maxAttempts - 1) throw lastError;
-          const nextAttempt = attempt + 2;
-          global.dispatchEvent?.(new CustomEvent('acerola:gateway-retry', { detail: { attempt: nextAttempt, maxAttempts } }));
-          // If Android reports no network, give the connection a moment to recover;
-          // still retry on a timer because navigator.onLine can be inaccurate.
-          const delay = Math.min(350 * Math.pow(2, attempt), 700);
+          global.dispatchEvent?.(new CustomEvent('acerola:gateway-retry', { detail: { attempt: attempt + 2, maxAttempts } }));
           await new Promise((resolve, reject) => {
-            let done = false;
-            const finish = () => { if (done) return; done = true; clearTimeout(timerId); parent?.removeEventListener('abort', abort); resolve(); };
-            const abort = () => { if (done) return; done = true; clearTimeout(timerId); parent?.removeEventListener('abort', abort); reject(new DOMException('Request cancelled.','AbortError')); };
-            const timerId = setTimeout(finish, delay);
-            if (parent) {
-              if (parent.aborted) abort();
-              else parent.addEventListener('abort', abort, { once: true });
-            }
+            let timer = null;
+            const cleanup = () => signal?.removeEventListener('abort', abort);
+            const finish = () => { cleanup(); resolve(); };
+            const abort = () => { if (timer) clearTimeout(timer); cleanup(); reject(new DOMException('Request cancelled.','AbortError')); };
+            if (signal?.aborted) return abort();
+            timer = setTimeout(finish, 250);
+            signal?.addEventListener('abort', abort, { once: true });
           });
         } finally {
           if (timer) clearTimeout(timer);
-          if (parent && onAbort) parent.removeEventListener('abort', onAbort);
+          if (signal) signal.removeEventListener('abort', onAbort);
         }
       }
       throw lastError || new Error('Gateway request failed');

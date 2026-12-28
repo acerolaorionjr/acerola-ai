@@ -132,7 +132,7 @@
         }
 
         const maxSteps = Math.min(8, Math.max(1, Number(options.maxSteps) || 6));
-        const retries = Math.min(2, Math.max(0, Number(options.retries) || 1));
+        const retries = options.retries == null ? 0 : Math.min(2, Math.max(0, Number(options.retries) || 0));
         let lastError = null;
 
         for (let attempt = 0; attempt <= retries; attempt++) {
@@ -167,9 +167,10 @@
           } catch (error) {
             if (error?.name === 'AbortError' || signal?.aborted) return { ok: false, cancelled: true, error: 'Request cancelled.' };
             lastError = error;
-            // Do not wait through the same long auth/CDN bootstrap twice when
-            // the cloud client is unavailable; leave the message retryable instead.
-            if (/Acerola cloud services are not reachable|could not connect to its cloud service/i.test(String(error?.message || '')) || attempt >= retries) break;
+            // The gateway owns provider fallback and the client owns one
+            // transport retry. Do not repeat auth, quota, or upstream failures.
+            const retryable = /gateway network error|failed to fetch|network|timed out|timeout/i.test(String(error?.message || ''));
+            if (!retryable || attempt >= retries) break;
             prepared.payload = {
               ...prepared.payload,
               recovery: {
