@@ -130,7 +130,7 @@ async function callOpenAI(apiKey:string,model:string,input:any,instructions:stri
     signal
   });
 }
-async function callGemini(apiKey:string, model:string, input:string, instructions:string, files:any[], signal:AbortSignal, useSearch=false){
+async async function callGemini(apiKey:string, model:string, input:string, instructions:string, files:any[], signal:AbortSignal, useSearch=false){
   const parts:any[]=[{text:input}];
   for(const f of files){
     const p=parseDataUrl(String(f.data||""));
