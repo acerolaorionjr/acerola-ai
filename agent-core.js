@@ -184,12 +184,13 @@
           if (!retryable || attempt >= maxAttempts - 1) throw lastError;
           global.dispatchEvent?.(new CustomEvent('acerola:gateway-retry', { detail: { attempt: attempt + 2, maxAttempts } }));
           await new Promise((resolve, reject) => {
-            const delay = setTimeout(resolve, 250);
-            const abort = () => { clearTimeout(delay); reject(new DOMException('Request cancelled.','AbortError')); };
-            if (signal) {
-              if (signal.aborted) abort();
-              else signal.addEventListener('abort', abort, { once: true });
-            }
+            let timer = null;
+            const cleanup = () => signal?.removeEventListener('abort', abort);
+            const finish = () => { cleanup(); resolve(); };
+            const abort = () => { if (timer) clearTimeout(timer); cleanup(); reject(new DOMException('Request cancelled.','AbortError')); };
+            if (signal?.aborted) return abort();
+            timer = setTimeout(finish, 250);
+            signal?.addEventListener('abort', abort, { once: true });
           });
         } finally {
           if (timer) clearTimeout(timer);
